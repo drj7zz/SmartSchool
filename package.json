@@ -1,0 +1,12 @@
+{
+  "name": "smartschool",
+  "version": "1.0.0",
+  "description": "SmartSchool - full-stack school management website with E2E tests",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test:e2e": "node test/e2e.js"
+  },
+  "license": "MIT"
+}

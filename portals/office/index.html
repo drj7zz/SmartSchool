@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartSchool — Office PWA</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/_shared/design.css">
+  <style>
+    body {
+      display: flex;
+      min-height: 100vh
+    }
+
+    #rail {
+      width: 240px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 18px 12px;
+      flex-shrink: 0
+    }
+
+    #rail a {
+      display: block;
+      padding: 10px 12px;
+      border-radius: 8px;
+      color: var(--muted);
+      text-decoration: none;
+      margin-bottom: 2px
+    }
+
+    #rail a.active {
+      background: var(--canvas);
+      color: var(--brand);
+      font-weight: 600
+    }
+
+    .office-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 12px;
+      margin-bottom: 14px;
+    }
+
+    .office-brand img {
+      width: 34px;
+      height: 34px;
+    }
+
+    #main {
+      flex: 1;
+      padding: 24px;
+      max-width: 1100px
+    }
+
+    #split {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 16px
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .9rem
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border)
+    }
+
+    th {
+      font-size: .72rem;
+      text-transform: uppercase;
+      color: var(--muted)
+    }
+
+    #payform {
+      position: sticky;
+      top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px
+    }
+
+    .kbd {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: .75rem;
+      color: var(--muted)
+    }
+
+    @media(max-width:900px) {
+      #split {
+        grid-template-columns: 1fr
+      }
+
+      #rail {
+        width: 64px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <nav id="rail">
+    <strong class="office-brand"><img src="/_shared/smartschool-mark.svg" alt=""> <span>Office</span></strong>
+    <a href="#/counter" data-nav class="active">💰 Fee Counter</a>
+    <a href="#/biometric" data-nav>🖐 Biometric Log</a>
+    <a href="#/holidays" data-nav>📅 Holidays</a>
+    <a href="#/sync" data-nav>⇄ Sync & Audit</a>
+    <a href="#/admissions" data-nav id="admissions-nav" class="hidden">🎓 Admissions</a>
+    <a href="#/accounts" data-nav id="accounts-nav" class="hidden">👤 Accounts</a>
+    <a href="#/routines" data-nav id="routines-nav" class="hidden">🗓 Routines</a>
+    <a href="#/scholarships" data-nav id="finance-nav" class="hidden">🎁 Scholarships</a>
+    <a href="#/payroll" data-nav id="payroll-nav" class="hidden">💼 Payroll</a>
+    <a href="#/transport" data-nav id="transport-nav" class="hidden">🚌 Transport</a>
+  </nav>
+  <main id="main">
+    <section id="v-counter" class="view active">
+      <h2 style="margin-bottom:14px">Fee Counter <span class="kbd">Ctrl+K to search · Enter to collect</span></h2>
+      <div id="split">
+        <div class="card">
+          <h3 id="sel-name" style="color:var(--brand)">No student selected</h3>
+          <p style="color:var(--muted)" id="sel-sub">Pick a student with Ctrl+K or click the list.</p>
+          <table id="fee-breakdown" style="margin-top:12px">
+            <tbody></tbody>
+          </table>
+        </div>
+        <form id="payform" class="card">
+          <input id="p-amount" class="amount" type="number" min="0" placeholder="Amount NPR" required>
+          <input id="p-discount" class="amount" type="number" min="0" placeholder="Discount NPR (optional)">
+          <select id="p-method" required>
+            <option value="">Method…</option>
+            <option>cash</option>
+            <option>esewa</option>
+            <option>khalti</option>
+            <option>bank</option>
+            <option>cheque</option>
+          </select>
+          <button class="btn" type="submit">Collect & Print Receipt <span class="kbd">⏎</span></button>
+          <p id="pay-msg" class="hidden"></p>
+        </form>
+      </div>
+      <table style="margin-top:18px">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Roll</th>
+            <th>Grade</th>
+            <th>Paid</th>
+            <th>Due</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="students-rows"></tbody>
+      </table>
+    </section>
+
+    <section id="v-biometric" class="view">
+      <h2>Biometric Live Log</h2>
+      <p style="color:var(--muted);margin-bottom:12px">Bridge feeds punches from LAN device (port 4370 → 9120 → API).
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>User Code</th>
+            <th>Time</th>
+            <th>Gate</th>
+          </tr>
+        </thead>
+        <tbody id="punch-rows"></tbody>
+      </table>
+    </section>
+
+    <section id="v-holidays" class="view">
+      <h2>Holidays & Alerts</h2>
+      <div id="holiday-list"></div>
+    </section>
+
+    <section id="v-sync" class="view">
+      <h2>Sync & Audit</h2>
+      <div class="card" id="audit-card">Loading audit…</div>
+    </section>
+
+    <section id="v-accounts" class="view">
+      <h2>Account Management</h2>
+      <p style="color:var(--muted);margin:8px 0 14px">Create individual sign-ins. Each account is assigned one role and records cannot be overwritten.</p>
+      <form id="account-form" class="card" style="display:flex;flex-direction:column;gap:10px;max-width:520px">
+        <input name="name" placeholder="Full name" minlength="2" maxlength="100" required>
+        <input name="username" placeholder="Username (3–32 characters)" minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" autocomplete="off" required>
+        <select name="role" required>
+          <option value="">Choose role…</option>
+          <option value="admin">Admin</option>
+          <option value="accountant">Accountant</option>
+          <option value="teacher">Teacher</option>
+          <option value="parent">Parent</option>
+          <option value="student">Student</option>
+        </select>
+        <select name="student_id" id="parent-student" class="hidden">
+          <option value="">Link account to a student…</option>
+        </select>
+        <input name="password" type="password" placeholder="Password (at least 12 characters)" minlength="12" maxlength="128" autocomplete="new-password" required>
+        <button class="btn" type="submit">Create account</button>
+        <p id="account-msg" class="hidden"></p>
+      </form>
+      <div class="card" style="margin-top:16px;overflow:auto">
+        <h3>Existing accounts</h3>
+        <table style="margin-top:10px"><thead><tr><th>Username</th><th>Name</th><th>Role</th></tr></thead><tbody id="account-rows"></tbody></table>
+      </div>
+    </section>
+
+    <section id="v-admissions" class="view">
+      <h2>Admission pipeline</h2>
+      <p style="color:var(--muted);margin:8px 0 14px">Public enquiries are stored for the office to review. Accept an application before enrolling the student record.</p>
+      <div id="admission-list" class="data-list">Loading enquiries…</div>
+    </section>
+
+    <section id="v-routines" class="view">
+      <h2>Class routines</h2>
+      <form id="routine-form" class="card" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:680px;margin:14px 0">
+        <select name="teacher_id" id="routine-teacher" required></select>
+        <input name="title" minlength="2" maxlength="100" placeholder="Class name" required>
+        <input name="course" minlength="2" maxlength="80" placeholder="Subject / course" required>
+        <input name="class_id" minlength="3" maxlength="64" placeholder="Class ID (e.g. cls_g10)" required>
+        <select name="grade" required><option value="">Grade</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select>
+        <select name="weekday" required><option value="">Weekday</option><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select>
+        <label>Starts <input name="starts_at" type="time" required></label>
+        <label>Ends <input name="ends_at" type="time" required></label>
+        <button class="btn" type="submit" style="grid-column:1/-1">Add routine period</button>
+        <p id="routine-msg" class="hidden" style="grid-column:1/-1"></p>
+      </form>
+      <div class="card" style="overflow:auto"><h3>Published timetable</h3><table><thead><tr><th>Day</th><th>Time</th><th>Grade</th><th>Class</th><th>Course</th><th>Teacher</th></tr></thead><tbody id="routine-rows"></tbody></table></div>
+    </section>
+
+    <section id="v-scholarships" class="view">
+      <h2>Scholarships & fee support</h2>
+      <form id="scholarship-form" class="card" style="display:flex;flex-direction:column;gap:10px;max-width:520px;margin:14px 0">
+        <select name="student_id" id="scholarship-student" required></select>
+        <input name="amount_npr" type="number" min="1" max="10000000" placeholder="Award amount NPR" required>
+        <input name="reason" minlength="3" maxlength="500" placeholder="Award reason" required>
+        <button class="btn" type="submit">Record scholarship award</button>
+        <p id="scholarship-msg" class="hidden"></p>
+      </form>
+      <div class="card" style="overflow:auto"><h3>Award history</h3><table><thead><tr><th>Student</th><th>Amount</th><th>Reason</th><th>Date</th></tr></thead><tbody id="scholarship-rows"></tbody></table></div>
+    </section>
+
+    <section id="v-payroll" class="view">
+      <h2>Staff payroll</h2>
+      <form id="payroll-form" class="card" style="display:flex;flex-direction:column;gap:10px;max-width:520px;margin:14px 0">
+        <select name="user_id" id="payroll-user" required></select>
+        <input name="period" type="month" required>
+        <input name="amount_npr" type="number" min="1" max="10000000" placeholder="Amount NPR" required>
+        <select name="method" required><option value="">Payment method</option><option>cash</option><option>bank</option><option>esewa</option><option>khalti</option></select>
+        <button class="btn" type="submit">Record payroll payment</button>
+        <p id="payroll-msg" class="hidden"></p>
+      </form>
+      <div class="card" style="overflow:auto"><h3>Payroll history</h3><table><thead><tr><th>Staff account</th><th>Period</th><th>Amount</th><th>Method</th></tr></thead><tbody id="payroll-rows"></tbody></table></div>
+      <div class="card" id="leave-review-card" style="overflow:auto;margin-top:14px">
+        <h3>Staff leave requests</h3>
+        <table><thead><tr><th>Staff</th><th>Dates</th><th>Reason</th><th>Status</th><th>Review</th></tr></thead><tbody id="leave-review-rows"></tbody></table>
+      </div>
+    </section>
+
+    <section id="v-transport" class="view">
+      <h2>Transport & bus updates</h2>
+      <p style="color:var(--muted);margin:8px 0 14px">Create route records, assign students, and record coordinates from an authorized location device or operator.</p>
+      <div class="card" style="max-width:520px;margin-bottom:14px">
+        <h3>Create route</h3>
+        <form id="route-form" style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+          <input name="name" minlength="2" maxlength="80" placeholder="Route name" required>
+          <input name="bus" minlength="2" maxlength="40" placeholder="Bus identifier" required>
+          <button class="btn" type="submit">Add route</button><p id="route-msg" class="hidden"></p>
+        </form>
+      </div>
+      <div class="card" style="max-width:520px;margin-bottom:14px">
+        <h3>Assign student to route</h3>
+        <form id="route-assign-form" style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+          <select name="student_id" id="route-student" required></select>
+          <select name="route_id" id="route-select"><option value="">No route</option></select>
+          <button class="btn" type="submit">Save route assignment</button><p id="route-assign-msg" class="hidden"></p>
+        </form>
+      </div>
+      <div class="card" style="max-width:520px;margin-bottom:14px">
+        <h3>Record bus location</h3>
+        <form id="location-form" style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+          <select name="route_id" id="location-route" required></select>
+          <input name="latitude" type="number" step="any" min="-90" max="90" placeholder="Latitude" required>
+          <input name="longitude" type="number" step="any" min="-180" max="180" placeholder="Longitude" required>
+          <button class="btn" type="submit">Publish location update</button><p id="location-msg" class="hidden"></p>
+        </form>
+      </div>
+      <div id="transport-list" class="data-list"></div>
+    </section>
+  </main>
+  <script type="module">
+    import { enqueue, apiGet, apiPost, state, onSyncState, currentUser } from '/_shared/engine.js';
+    import { mountSyncPill, mountCommandBar } from '/_shared/ui.js';
+    mountSyncPill();
+    function updateAccountAccess(user) {
+      const admin = user && user.role === 'admin';
+      const finance = user && ['admin', 'accountant'].includes(user.role);
+      document.getElementById('accounts-nav').classList.toggle('hidden', !admin);
+      document.getElementById('admissions-nav').classList.toggle('hidden', !admin);
+      document.getElementById('routines-nav').classList.toggle('hidden', !admin);
+      document.getElementById('finance-nav').classList.toggle('hidden', !finance);
+      document.getElementById('payroll-nav').classList.toggle('hidden', !finance);
+      document.getElementById('transport-nav').classList.toggle('hidden', !finance);
+    }
+    updateAccountAccess(currentUser());
+    window.addEventListener('smartschool-login', (event) => updateAccountAccess(event.detail));
+    document.querySelector('#account-form [name="role"]').addEventListener('change', (event) => {
+      const studentSelect = document.getElementById('parent-student');
+      const linkedRole = ['parent', 'student'].includes(event.target.value);
+      studentSelect.classList.toggle('hidden', !linkedRole);
+      studentSelect.required = linkedRole;
+    });
+
+    let students = [];
+    let selected = null;
+
+    async function loadStudents() { students = await apiGet('/students'); renderRows(); return students; }
+    function renderRows() {
+      document.getElementById('students-rows').innerHTML = students.map(s => `
+    <tr><td>${s.name}</td><td class="amount">${s.roll}</td><td>${s.grade}</td>
+    <td class="amount">NPR ${s.balance.paid.toLocaleString()}</td>
+    <td class="amount">NPR ${s.balance.due.toLocaleString()}</td>
+    <td><span class="badge ${s.balance.cleared ? 'ok' : 'bad'}">${s.balance.cleared ? 'Cleared' : 'Due'}</span></td></tr>`).join('');
+    }
+    mountCommandBar(() => students);
+
+    window.addEventListener('select-student', (e) => select(e.detail));
+
+    function select(s) {
+      selected = s;
+      document.getElementById('sel-name').textContent = s.name;
+      document.getElementById('sel-sub').textContent = `Roll ${s.roll} · Grade ${s.grade} · ${s.email}`;
+      const b = s.balance;
+      document.getElementById('fee-breakdown').innerHTML =
+        `<tr><th>Paid to date</th><td class="amount" style="text-align:right">NPR ${b.paid.toLocaleString()}</td></tr>
+     <tr><th>Balance due</th><td class="amount" style="text-align:right;color:var(--${b.cleared ? 'ok' : 'bad'})">NPR ${b.due.toLocaleString()}</td></tr>`;
+      document.getElementById('p-amount').value = b.due || '';
+    }
+
+    document.getElementById('payform').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!selected) { msg('Select a student first', 'bad'); return; }
+      const payload = {
+        student_id: selected.id,
+        fee_head: 'Tuition',
+        amount_npr: Number(document.getElementById('p-amount').value),
+        discount_npr: Number(document.getElementById('p-discount').value || 0),
+        method: document.getElementById('p-method').value,
+        collected_at: new Date().toISOString(),
+        receipt_no: 'RCPT-' + Date.now().toString().slice(-6)
+      };
+      await enqueue('fee_ledger', payload);
+      msg(`Receipt ${payload.receipt_no} queued offline-first ✓`, 'ok');
+      e.target.reset();
+      setTimeout(loadStudents, 600);
+    });
+    function msg(t, kind) { const p = document.getElementById('pay-msg'); p.className = 'badge ' + kind; p.textContent = t; }
+
+    onSyncState((s) => { if (s.status === 'green') setTimeout(loadStudents, 300); });
+
+    /* other views */
+    async function loadBio() {
+      const punches = await apiGet('/biometric');
+      document.getElementById('punch-rows').innerHTML = punches.map(p =>
+        `<tr><td class="amount">${p.user_code}</td><td class="amount">${new Date(p.punched_at).toLocaleString()}</td><td>${p.gate}</td></tr>`).join('') || '<tr><td colspan=3>No punches yet</td></tr>';
+    }
+    async function loadHolidays() {
+      const list = await apiGet('/notices');
+      document.getElementById('holiday-list').innerHTML = list.map(n =>
+        `<div class="card" style="margin-bottom:8px"><span class="badge ${n.kind === 'holiday' ? 'warn' : 'ok'}">${n.kind}</span> <strong>${n.title}</strong> <span style="color:var(--muted)">${n.date}</span></div>`).join('');
+    }
+    async function loadAudit() {
+      const pull = await apiGet('/sync/pull');
+      document.getElementById('audit-card').innerHTML =
+        `<p>Server time: <span class="amount">${pull.server_time}</span></p>
+     <p>Processed UUIDs: <span class="amount">${(pull.processed_uuids || []).length}</span></p>
+     <p>Fee entries: <span class="amount">${pull.fee_ledger.length}</span> · Punches: <span class="amount">${pull.punches.length}</span> · Attendance: <span class="amount">${pull.attendance.length}</span></p>`;
+    }
+
+    const routes = ['counter', 'biometric', 'holidays', 'sync', 'accounts', 'admissions', 'routines', 'scholarships', 'payroll', 'transport'];
+    function nav() {
+      const v = (location.hash.replace('#/', '') || 'counter'); const view = routes.includes(v) ? v : 'counter';
+      const user = currentUser();
+      const adminOnly = ['accounts', 'admissions', 'routines'].includes(view);
+      const financeOnly = ['scholarships', 'payroll', 'transport'].includes(view);
+      if ((adminOnly && (!user || user.role !== 'admin')) ||
+        (financeOnly && (!user || !['admin', 'accountant'].includes(user.role)))) {
+        location.hash = '#/counter';
+        return;
+      }
+      document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
+      document.getElementById('v-' + view).classList.add('active');
+      document.querySelectorAll('#rail a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#/' + view));
+      if (view === 'counter') loadStudents();
+      if (view === 'biometric') loadBio();
+      if (view === 'holidays') loadHolidays();
+      if (view === 'sync') loadAudit();
+      if (view === 'accounts') loadAccounts();
+      if (view === 'admissions') loadAdmissions();
+      if (view === 'routines') loadRoutines();
+      if (view === 'scholarships') loadScholarships();
+      if (view === 'payroll') loadPayroll();
+      if (view === 'transport') loadTransport();
+    }
+    addEventListener('hashchange', nav); nav();
+
+    async function loadAccounts() {
+      const [users, students] = await Promise.all([apiGet('/users'), apiGet('/students')]);
+      const rows = document.getElementById('account-rows');
+      rows.replaceChildren();
+      const studentSelect = document.getElementById('parent-student');
+      studentSelect.replaceChildren(new Option('Link account to a student…', ''));
+      students.forEach((student) => studentSelect.add(new Option(`${student.name} · Grade ${student.grade}`, student.id)));
+      for (const user of users) {
+        const row = rows.insertRow();
+        for (const value of [user.username, user.name, user.role]) row.insertCell().textContent = value;
+      }
+    }
+    const setMessage = (id, value, ok) => {
+      const message = document.getElementById(id);
+      message.className = `badge ${ok ? 'ok' : 'bad'}`;
+      message.textContent = value;
+    };
+
+    async function loadAdmissions() {
+      const records = await apiGet('/admissions');
+      const list = document.getElementById('admission-list');
+      list.replaceChildren();
+      if (!records.length) { list.textContent = 'No admission enquiries yet.'; return; }
+      for (const admission of records) {
+        const card = document.createElement('article');
+        card.className = 'card';
+        const heading = document.createElement('h3');
+        heading.textContent = `${admission.student_name} · Grade ${admission.grade}`;
+        const details = document.createElement('p');
+        details.textContent = `Guardian: ${admission.guardian_name} · ${admission.guardian_phone}${admission.email ? ` · ${admission.email}` : ''}`;
+        const status = document.createElement('p');
+        status.textContent = `Status: ${admission.status} · Received ${new Date(admission.submitted_at).toLocaleDateString()}`;
+        card.append(heading, details, status);
+        const actions = document.createElement('div');
+        actions.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:10px';
+        for (const [label, value] of [['Review', 'review'], ['Accept', 'accepted'], ['Reject', 'rejected']]) {
+          if (['enrolled', 'accepted'].includes(admission.status) && value === 'accepted') continue;
+          const button = document.createElement('button');
+          button.className = 'btn ghost';
+          button.type = 'button';
+          button.textContent = label;
+          button.addEventListener('click', async () => {
+            try {
+              await apiPost('/admissions/review', { id: admission.id, status: value });
+              await loadAdmissions();
+            } catch (error) {
+              status.textContent = `Unable to update admission: ${error.message}`;
+            }
+          });
+          actions.appendChild(button);
+        }
+        if (admission.status === 'accepted') {
+          const enroll = document.createElement('button');
+          enroll.className = 'btn';
+          enroll.type = 'button';
+          enroll.textContent = 'Enroll student';
+          enroll.addEventListener('click', async () => {
+            try {
+              await apiPost(`/admissions/${encodeURIComponent(admission.id)}/enroll`, {});
+              await loadAdmissions();
+            } catch (error) {
+              status.textContent = `Unable to enroll student: ${error.message}`;
+            }
+          });
+          actions.appendChild(enroll);
+        }
+        card.appendChild(actions);
+        list.appendChild(card);
+      }
+    }
+
+    async function loadRoutines() {
+      const [routines, staff] = await Promise.all([apiGet('/routines'), apiGet('/payroll/staff')]);
+      const teachers = staff.filter((person) => person.role === 'teacher');
+      const select = document.getElementById('routine-teacher');
+      select.replaceChildren(new Option('Choose teacher…', ''));
+      teachers.forEach((teacher) => select.add(new Option(teacher.name, teacher.id)));
+      const rows = document.getElementById('routine-rows');
+      rows.replaceChildren();
+      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      routines.slice().sort((a, b) => a.weekday - b.weekday || a.starts_at.localeCompare(b.starts_at)).forEach((routine) => {
+        const teacher = teachers.find((person) => person.id === routine.teacher_id);
+        const row = rows.insertRow();
+        for (const value of [days[routine.weekday], `${routine.starts_at}–${routine.ends_at}`, routine.grade, routine.title, routine.course, teacher ? teacher.name : 'Unassigned']) row.insertCell().textContent = value;
+      });
+    }
+    document.getElementById('routine-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(event.currentTarget));
+      try {
+        await apiPost('/routines', values);
+        setMessage('routine-msg', 'Routine period published.', true);
+        event.currentTarget.reset();
+        await loadRoutines();
+      } catch (error) { setMessage('routine-msg', error.message, false); }
+    });
+
+    async function loadScholarships() {
+      const [awards, students] = await Promise.all([apiGet('/scholarships'), apiGet('/students')]);
+      const select = document.getElementById('scholarship-student');
+      select.replaceChildren(new Option('Choose student…', ''));
+      students.forEach((student) => select.add(new Option(`${student.name} · Grade ${student.grade}`, student.id)));
+      const rows = document.getElementById('scholarship-rows');
+      rows.replaceChildren();
+      awards.forEach((award) => {
+        const student = students.find((record) => record.id === award.student_id);
+        const row = rows.insertRow();
+        for (const value of [student ? student.name : award.student_id, `NPR ${award.amount_npr.toLocaleString()}`, award.reason, new Date(award.awarded_at).toLocaleDateString()]) row.insertCell().textContent = value;
+      });
+    }
+    document.getElementById('scholarship-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(event.currentTarget));
+      try {
+        await apiPost('/scholarships', { ...values, amount_npr: Number(values.amount_npr) });
+        setMessage('scholarship-msg', 'Scholarship award recorded.', true);
+        event.currentTarget.reset();
+        await loadScholarships();
+      } catch (error) { setMessage('scholarship-msg', error.message, false); }
+    });
+
+    async function loadPayroll() {
+      const user = currentUser();
+      const [records, staff] = await Promise.all([
+        apiGet('/payroll'),
+        user.role === 'admin' || user.role === 'accountant' ? apiGet('/payroll/staff') : Promise.resolve([])
+      ]);
+      const select = document.getElementById('payroll-user');
+      select.replaceChildren(new Option('Choose staff account…', ''));
+      staff.forEach((person) => select.add(new Option(`${person.name} · ${person.role}`, person.id)));
+      document.getElementById('payroll-form').classList.toggle('hidden', !['admin', 'accountant'].includes(user.role));
+      const rows = document.getElementById('payroll-rows');
+      rows.replaceChildren();
+      records.forEach((record) => {
+        const person = staff.find((staffUser) => staffUser.id === record.user_id);
+        const row = rows.insertRow();
+        for (const value of [person ? person.name : 'My payroll', record.period, `NPR ${record.amount_npr.toLocaleString()}`, record.method]) row.insertCell().textContent = value;
+      });
+      const reviewCard = document.getElementById('leave-review-card');
+      reviewCard.classList.toggle('hidden', user.role !== 'admin');
+      if (user.role === 'admin') {
+        const [leave, users] = await Promise.all([apiGet('/leave'), apiGet('/users')]);
+        const leaveRows = document.getElementById('leave-review-rows');
+        leaveRows.replaceChildren();
+        leave.forEach((request) => {
+          const staffUser = users.find((person) => person.id === request.user_id);
+          const row = leaveRows.insertRow();
+          for (const value of [staffUser ? staffUser.name : request.user_id, `${request.from} – ${request.to}`, request.reason, request.status]) row.insertCell().textContent = value;
+          const actionCell = row.insertCell();
+          if (request.status === 'pending') {
+            for (const status of ['approved', 'rejected']) {
+              const button = document.createElement('button');
+              button.className = 'btn ghost';
+              button.type = 'button';
+              button.textContent = status;
+              button.style.marginRight = '4px';
+              button.addEventListener('click', async () => {
+                try {
+                  await apiPost('/leave/review', { id: request.id, status });
+                  await loadPayroll();
+                } catch (error) { window.alert(error.message); }
+              });
+              actionCell.appendChild(button);
+            }
+          }
+        });
+      }
+    }
+    document.getElementById('payroll-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(event.currentTarget));
+      try {
+        await apiPost('/payroll', { ...values, amount_npr: Number(values.amount_npr) });
+        setMessage('payroll-msg', 'Payroll payment recorded.', true);
+        event.currentTarget.reset();
+        await loadPayroll();
+      } catch (error) { setMessage('payroll-msg', error.message, false); }
+    });
+
+    async function loadTransport() {
+      const [data, students] = await Promise.all([apiGet('/transport'), apiGet('/students')]);
+      const routes = document.getElementById('route-select');
+      const locationRoutes = document.getElementById('location-route');
+      routes.replaceChildren(new Option('No route', ''));
+      locationRoutes.replaceChildren(new Option('Choose route…', ''));
+      data.routes.forEach((route) => {
+        routes.add(new Option(`${route.name} · ${route.bus}`, route.id));
+        locationRoutes.add(new Option(`${route.name} · ${route.bus}`, route.id));
+      });
+      const studentSelect = document.getElementById('route-student');
+      studentSelect.replaceChildren(new Option('Choose student…', ''));
+      students.forEach((student) => studentSelect.add(new Option(`${student.name} · Grade ${student.grade}`, student.id)));
+      const list = document.getElementById('transport-list');
+      list.replaceChildren();
+      data.routes.forEach((route) => {
+        const card = document.createElement('article');
+        card.className = 'card';
+        const latest = data.locations.filter((location) => location.route_id === route.id).sort((a, b) => b.recorded_at.localeCompare(a.recorded_at))[0];
+        card.textContent = `${route.name} · Bus ${route.bus} · ${latest ? `Last location ${latest.latitude}, ${latest.longitude} at ${new Date(latest.recorded_at).toLocaleString()}` : 'No location update yet'}`;
+        list.appendChild(card);
+      });
+      if (!data.routes.length) list.textContent = 'No bus routes have been created.';
+    }
+    document.getElementById('route-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        await apiPost('/transport/routes', Object.fromEntries(new FormData(event.currentTarget)));
+        setMessage('route-msg', 'Route created.', true);
+        event.currentTarget.reset();
+        await loadTransport();
+      } catch (error) { setMessage('route-msg', error.message, false); }
+    });
+    document.getElementById('route-assign-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(event.currentTarget));
+      try {
+        await apiPost(`/students/${encodeURIComponent(values.student_id)}/transport`, { route_id: values.route_id });
+        setMessage('route-assign-msg', 'Student route assignment saved.', true);
+      } catch (error) { setMessage('route-assign-msg', error.message, false); }
+    });
+    document.getElementById('location-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(event.currentTarget));
+      try {
+        await apiPost('/transport/location', { ...values, latitude: Number(values.latitude), longitude: Number(values.longitude) });
+        setMessage('location-msg', 'Location update published to linked families.', true);
+        event.currentTarget.reset();
+        await loadTransport();
+      } catch (error) { setMessage('location-msg', error.message, false); }
+    });
+
+    document.getElementById('account-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const message = document.getElementById('account-msg');
+      const values = Object.fromEntries(new FormData(form));
+      try {
+        const created = await apiPost('/users', values);
+        message.className = 'badge ok';
+        message.textContent = `Created ${created.name} (${created.role}) — username: ${created.username}`;
+        form.reset();
+        form.querySelector('[name="role"]').dispatchEvent(new Event('change'));
+        await loadAccounts();
+      } catch (error) {
+        message.className = 'badge bad';
+        message.textContent = error.message;
+      }
+    });
+  </script>
+</body>
+
+</html>

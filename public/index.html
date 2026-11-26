@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartSchool — Manage Students & Courses</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🏫 SmartSchool</div>
+    <nav>
+      <a href="#/students" data-nav>Students</a>
+      <a href="#/courses" data-nav>Courses</a>
+      <a href="#/about" data-nav>About</a>
+    </nav>
+  </header>
+
+  <main id="app">
+    <section id="view-home" class="view active">
+      <h1>Welcome to SmartSchool</h1>
+      <p class="lead">A modern, end-to-end school management website.</p>
+      <div class="stats">
+        <div class="stat"><span id="stat-students">–</span><label>Students</label></div>
+        <div class="stat"><span id="stat-courses">–</span><label>Courses</label></div>
+      </div>
+      <a class="btn" href="#/students">Get started →</a>
+    </section>
+
+    <section id="view-students" class="view">
+      <div class="row">
+        <h2>Students</h2>
+        <button id="btn-new-student" class="btn">+ New student</button>
+      </div>
+      <form id="student-form" class="card hidden" autocomplete="off">
+        <input type="hidden" id="f-id" />
+        <input id="f-name" name="name" placeholder="Full name" required />
+        <input id="f-email" name="email" type="email" placeholder="Email" required />
+        <select id="f-grade" name="grade" required>
+          <option value="">Grade…</option>
+          <option>9</option><option>10</option><option>11</option><option>12</option>
+        </select>
+        <label class="check"><input type="checkbox" id="f-enrolled" checked /> Enrolled</label>
+        <button type="submit" class="btn">Save</button>
+        <button type="button" id="btn-cancel" class="btn ghost">Cancel</button>
+        <p id="form-error" class="error hidden"></p>
+      </form>
+      <table id="students-table">
+        <thead><tr><th>Name</th><th>Email</th><th>Grade</th><th>Status</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="students-empty" class="muted hidden">No students yet.</p>
+    </section>
+
+    <section id="view-courses" class="view">
+      <div class="row"><h2>Courses</h2></div>
+      <div id="courses-grid" class="grid"></div>
+      <p id="courses-empty" class="muted hidden">No courses yet.</p>
+    </section>
+
+    <section id="view-about" class="view">
+      <h2>About</h2>
+      <p>SmartSchool is a full-stack demo: a zero-dependency Node.js API
+         (<code>/api/students</code>, <code>/api/courses</code>) with JSON persistence,
+         plus an SPA frontend and automated E2E tests in <code>test/e2e.js</code>.</p>
+      <p>Run <code>npm run test:e2e</code> to verify the whole stack end-to-end.</p>
+    </section>
+  </main>
+
+  <footer>SmartSchool © 2026 — built with Node.js, no frameworks.</footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

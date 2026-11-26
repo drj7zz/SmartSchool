@@ -1,0 +1,37 @@
+# Caddy reverse proxy — production topology
+# Single entry point on 80/443 (TLS 1.3 auto). Internal services stay loopback/VPC-only.
+#
+# Port map honored by this deployment:
+#   80/443   public HTTPS (this file)
+#   4000     Node API          → 127.0.0.1:4000 (never public directly)
+#   5432     PostgreSQL        → private VPC only
+#   6379     Redis / BullMQ    → private VPC only
+#   4370     ZKTeco device     → office LAN VLAN only
+#   9120     biometric bridge  → 127.0.0.1 on Accounts PC only
+#   9100     thermal printer   → office LAN only
+
+www.schoolname.edu.np {
+    reverse_proxy 127.0.0.1:4000
+    header Cache-Control "public, max-age=300"
+}
+
+office.schoolname.edu.np {
+    reverse_proxy 127.0.0.1:4000
+}
+
+staff.schoolname.edu.np {
+    reverse_proxy 127.0.0.1:4000
+}
+
+portal.schoolname.edu.np {
+    reverse_proxy 127.0.0.1:4000
+}
+
+api.schoolname.edu.np {
+    reverse_proxy 127.0.0.1:4000
+    # Strictly authenticated; never cached by service workers
+    header Cache-Control "no-store"
+}
+
+# Optional: wildcard cert for any future portals
+# *.schoolname.edu.np { tls { dns cloudflare {env.CF_API_TOKEN} } }

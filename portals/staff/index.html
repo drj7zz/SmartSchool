@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#12342b">
+  <title>SmartSchool — Teacher PWA</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/_shared/design.css">
+  <style>
+    .workspace-shell.access-denied {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rollcall {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border)
+    }
+
+    .rollcall .name {
+      flex: 1;
+      font-weight: 600
+    }
+
+    button.pill {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      font-weight: 800;
+      cursor: pointer
+    }
+
+    button.p-absent {
+      background: var(--bad-bg);
+      color: var(--bad);
+      border-color: var(--bad)
+    }
+
+    button.p-present {
+      background: var(--ok-bg);
+      color: var(--ok);
+      border-color: var(--ok)
+    }
+  </style>
+</head>
+
+<body class="workspace-body">
+  <div class="workspace-shell" id="workspace" data-default-page="today">
+    <button class="workspace-scrim" type="button" aria-label="Close navigation" data-close-menu></button>
+    <aside class="workspace-sidebar" id="workspace-sidebar" aria-label="Teacher workspace navigation">
+      <a class="workspace-brand" href="#/today">
+        <img class="workspace-brand-mark" src="/_shared/smartschool-mark.svg" alt="">
+        <span>SmartSchool</span>
+      </a>
+      <p class="workspace-caption">Teacher workspace</p>
+      <nav id="tabs" class="workspace-nav" aria-label="Teacher pages">
+        <a href="#/today" data-workspace-link="today" class="active"><svg class="workspace-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m8 14 2 2 4-4"/></svg><span>Dashboard</span></a>
+        <a href="#/attendance" data-workspace-link="attendance"><svg class="workspace-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Attendance</span></a>
+        <a href="#/marks" data-workspace-link="marks"><svg class="workspace-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-5 5"/></svg><span>Marks</span></a>
+        <a href="#/learning" data-workspace-link="learning"><svg class="workspace-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 7h8M8 11h5"/></svg><span>Teaching &amp; learning</span></a>
+        <a href="#/salary" data-workspace-link="salary"><svg class="workspace-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M16 15h2"/></svg><span>Payroll &amp; leave</span></a>
+        <a href="#/profile" data-workspace-link="profile"><svg class="workspace-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg><span>My profile</span></a>
+      </nav>
+      <div class="workspace-sidebar-footer">Respect · Responsibility · Curiosity</div>
+    </aside>
+    <div class="workspace-main">
+      <header class="workspace-topbar">
+        <button class="workspace-menu-button" type="button" aria-label="Open navigation" aria-expanded="false" data-toggle-menu><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <div>
+          <small>Teacher workspace</small>
+          <strong id="staff-name">Staff workspace</strong>
+        </div>
+        <div class="workspace-controls" id="workspace-controls"></div>
+      </header>
+      <p id="access-error" class="badge bad hidden" style="margin:16px"></p>
+      <main id="staff-main" class="workspace-content">
+        <section id="v-today" class="workspace-page view active" data-workspace-page="today">
+          <div class="dashboard-welcome">
+            <span class="eyebrow">YOUR TEACHING SPACE</span>
+            <h1>Welcome back, <span id="teacher-greeting">teacher</span>.</h1>
+            <p>Your classes, student progress, and teaching tools are ready for the day.</p>
+          </div>
+          <div class="dashboard-stats">
+            <article class="dashboard-stat"><span class="dashboard-stat-label">Classes today</span><strong class="dashboard-stat-value" id="classes-today">0</strong><small class="dashboard-stat-note">Scheduled for today</small></article>
+            <article class="dashboard-stat"><span class="dashboard-stat-label">Weekly periods</span><strong class="dashboard-stat-value" id="weekly-periods">0</strong><small class="dashboard-stat-note">In your published routine</small></article>
+            <article class="dashboard-stat"><span class="dashboard-stat-label">Assignments</span><strong class="dashboard-stat-value" id="published-assignment-count">0</strong><small class="dashboard-stat-note">Currently published for students</small></article>
+            <article class="dashboard-stat"><span class="dashboard-stat-label">Teaching account</span><strong class="dashboard-stat-value" id="teacher-role-summary">Staff</strong><small class="dashboard-stat-note">Protected role-based access</small></article>
+          </div>
+          <div class="dashboard-section-heading"><h2>Today’s schedule</h2><p>Your published timetable</p></div>
+          <div id="today-list"></div>
+          <div class="dashboard-section-heading"><h2>Quick access</h2><p>Keep your class work moving</p></div>
+          <div class="workspace-quick-links">
+            <a href="#/attendance"><span>Take attendance</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="#/marks"><span>Enter marks</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="#/learning"><span>Manage learning</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </div>
+        </section>
+
+        <section id="v-attendance" class="workspace-page view" data-workspace-page="attendance">
+          <h1>Roll Call</h1>
+          <p class="workspace-page-intro">Mark absences for your class. All students default to <span class="badge ok">Present</span>.</p>
+          <label>Class / subject ID <input id="attendance-class" minlength="3" maxlength="64" value="cls_g10" required></label>
+          <label style="display:inline-block;margin:8px 0">Date <input id="attendance-date" type="date" required></label>
+          <div id="roll-list"></div>
+          <button class="btn attendance-submit" id="submit-att" style="width:100%;margin-top:14px">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+            <span>Submit attendance</span>
+          </button>
+        </section>
+
+        <section id="v-marks" class="workspace-page view" data-workspace-page="marks">
+          <h1>Marks Entry</h1>
+          <p class="workspace-page-intro">Record a student's marks. Published marks are protected from being overwritten.</p>
+          <form id="marks-form" class="card" style="display:flex;flex-direction:column;gap:10px">
+            <input id="m-class" minlength="3" maxlength="64" value="cls_g10" placeholder="Class ID" required>
+            <select id="m-student" required></select>
+            <input id="m-subject" placeholder="Subject" required>
+            <input id="m-term" placeholder="Term (e.g. First Terminal)" required>
+            <input id="m-marks" type="number" min="0" max="100" placeholder="Marks" required>
+            <input id="m-full" type="number" value="100" required>
+            <button class="btn" type="submit">Save marks (offline-safe)</button>
+            <p id="marks-msg" class="hidden"></p>
+          </form>
+        </section>
+
+        <section id="v-learning" class="workspace-page view" data-workspace-page="learning">
+          <h1>Teaching &amp; learning</h1>
+          <p class="workspace-page-intro">Publish class materials, create assignments and quizzes, and review student work.</p>
+          <form id="lesson-form" class="card" style="display:flex;flex-direction:column;gap:10px;margin:12px 0">
+            <h3>Share lesson materials</h3>
+            <input name="title" minlength="3" maxlength="120" placeholder="Lesson title" required>
+            <input name="course" minlength="2" maxlength="80" placeholder="Course or class" required>
+            <textarea name="content" maxlength="5000" placeholder="Lesson plan or study notes"></textarea>
+            <input name="resource_url" type="url" placeholder="Optional http(s) resource link">
+            <button class="btn" type="submit">Publish lesson</button><p id="lesson-msg" class="hidden"></p>
+          </form>
+          <form id="assignment-form" class="card" style="display:flex;flex-direction:column;gap:10px;margin:12px 0">
+            <h3>Create assignment</h3>
+            <input name="title" minlength="3" maxlength="120" placeholder="Assignment title" required>
+            <input name="course" minlength="2" maxlength="80" placeholder="Course or class" required>
+            <textarea name="description" maxlength="5000" placeholder="Instructions" required></textarea>
+            <label>Due date <input name="due_at" type="date"></label>
+            <button class="btn" type="submit">Publish assignment</button><p id="assignment-msg" class="hidden"></p>
+          </form>
+          <form id="quiz-form" class="card" style="display:flex;flex-direction:column;gap:10px;margin:12px 0">
+            <h3>Create a multiple-choice quiz</h3>
+            <input name="title" minlength="3" maxlength="120" placeholder="Quiz title" required>
+            <input name="course" minlength="2" maxlength="80" placeholder="Course or class" required>
+            <textarea name="prompt" minlength="3" placeholder="Question" required></textarea>
+            <textarea name="options" placeholder="One answer choice per line (2–6 choices)" required></textarea>
+            <label>Correct choice number <input name="answer" type="number" min="1" max="6" value="1" required></label>
+            <button class="btn" type="submit">Publish quiz</button><p id="quiz-msg" class="hidden"></p>
+          </form>
+          <div class="card"><h3>Assignment submissions</h3>
+            <select id="submission-assignment"><option value="">Choose assignment…</option></select>
+            <button class="btn ghost" id="load-submissions" type="button" style="margin-left:6px">Load submissions</button>
+            <div id="submission-list" style="margin-top:12px"></div>
+          </div>
+        </section>
+
+        <section id="v-salary" class="workspace-page view" data-workspace-page="salary">
+          <h1>Payroll &amp; leave</h1>
+          <p class="workspace-page-intro">Your private payroll history and leave requests.</p>
+          <div class="card" style="margin-top:12px"><h3>Payroll history</h3><div id="payroll-list">Loading…</div></div>
+          <form id="leave-form" class="card" style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+            <h3>Request leave</h3>
+            <label>From <input name="from" type="date" required></label>
+            <label>To <input name="to" type="date" required></label>
+            <textarea name="reason" minlength="3" maxlength="500" placeholder="Reason" required></textarea>
+            <button class="btn" type="submit">Submit leave request</button><p id="leave-msg" class="hidden"></p>
+          </form>
+          <div class="card" style="margin-top:12px"><h3>My leave requests</h3><div id="leave-list"></div></div>
+        </section>
+
+        <section id="v-profile" class="workspace-page view" data-workspace-page="profile">
+          <h1>My profile</h1>
+          <p class="workspace-page-intro">Your staff account details and teaching schedule summary.</p>
+          <div class="workspace-profile-header">
+            <img class="workspace-avatar" id="staff-avatar" src="/_shared/default-avatar.svg" alt="Default profile avatar">
+            <div>
+              <h2 id="staff-profile-name">Staff profile</h2>
+              <p id="staff-profile-detail">Secure school account</p>
+            </div>
+          </div>
+          <div class="workspace-profile-grid">
+            <div class="workspace-profile-field"><small>Account role</small><strong id="staff-profile-role">—</strong></div>
+            <div class="workspace-profile-field"><small>Username</small><strong id="staff-profile-username">—</strong></div>
+            <div class="workspace-profile-field"><small>Scheduled periods</small><strong id="staff-profile-periods">0</strong></div>
+            <div class="workspace-profile-field"><small>Teaching courses</small><strong id="staff-profile-courses">—</strong></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script type="module">
+    import { enqueue, apiGet, apiPost } from '/_shared/engine.js';
+    import { mountSyncPill } from '/_shared/ui.js';
+    mountSyncPill();
+
+    let students = [];
+    let assignments = [];
+    let routines = [];
+    const marks = {};
+    const setMessage = (id, value, ok) => {
+      const message = document.getElementById(id);
+      message.className = `badge ${ok ? 'ok' : 'bad'}`;
+      message.textContent = value;
+    };
+
+    async function loadStudents() {
+      students = await apiGet('/students');
+      renderRoll();
+      return students;
+    }
+
+    async function loadRoutines() {
+      routines = await apiGet('/routines');
+      const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const todayRoutines = routines.filter((routine) => routine.weekday === new Date().getDay());
+      const today = document.getElementById('today-list');
+      today.replaceChildren();
+      document.getElementById('classes-today').textContent = String(todayRoutines.length);
+      document.getElementById('weekly-periods').textContent = String(routines.length);
+      document.getElementById('staff-profile-periods').textContent = String(routines.length);
+      const courses = [...new Set(routines.map((routine) => routine.course).filter(Boolean))];
+      document.getElementById('staff-profile-courses').textContent = courses.length ? courses.join(', ') : 'Not assigned';
+      if (!todayRoutines.length) {
+        const note = document.createElement('p');
+        note.className = 'card';
+        note.textContent = 'No class routine is scheduled for today. Ask the school office to publish or update your timetable.';
+        today.appendChild(note);
+      }
+      todayRoutines.sort((a, b) => a.starts_at.localeCompare(b.starts_at)).forEach((routine) => {
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.style.marginBottom = '8px';
+        card.textContent = `${routine.starts_at}–${routine.ends_at} · Grade ${routine.grade} · ${routine.course} · ${routine.title}`;
+        today.appendChild(card);
+      });
+      if (todayRoutines[0]) {
+        document.getElementById('attendance-class').value = todayRoutines[0].class_id;
+        document.getElementById('m-class').value = todayRoutines[0].class_id;
+      }
+      document.getElementById('attendance-date').value = new Date().toISOString().slice(0, 10);
+    }
+
+    function renderRoll() {
+      const roll = document.getElementById('roll-list');
+      roll.replaceChildren();
+      students.forEach((student) => {
+        const row = document.createElement('div');
+        row.className = 'rollcall';
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = `${student.roll}. ${student.name}`;
+        const button = document.createElement('button');
+        button.className = `pill ${marks[student.id] === 'absent' ? 'p-absent' : 'p-present'}`;
+        button.dataset.toggle = student.id;
+        button.textContent = marks[student.id] === 'absent' ? 'A' : 'P';
+        button.type = 'button';
+        row.append(name, button);
+        roll.appendChild(row);
+      });
+      const select = document.getElementById('m-student');
+      select.replaceChildren();
+      students.forEach((student) => select.add(new Option(`${student.roll}. ${student.name}`, student.id)));
+    }
+
+    document.getElementById('roll-list').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-toggle]');
+      if (!button) return;
+      const id = button.dataset.toggle;
+      marks[id] = (marks[id] || 'present') === 'present' ? 'absent' : 'present';
+      button.className = `pill ${marks[id] === 'absent' ? 'p-absent' : 'p-present'}`;
+      button.textContent = marks[id] === 'absent' ? 'A' : 'P';
+    });
+
+    document.getElementById('submit-att').addEventListener('click', async () => {
+      const date = new Date().toISOString().slice(0, 10);
+      try {
+        for (const student of students) {
+          await enqueue('attendance', {
+            class_id: document.getElementById('attendance-class').value,
+            date: document.getElementById('attendance-date').value || date,
+            student_id: student.id,
+            status: marks[student.id] || 'present'
+          });
+        }
+        const absent = Object.values(marks).filter((value) => value === 'absent').length;
+        document.getElementById('submit-att').textContent = `Saved · ${absent} absent · queued for sync`;
+      } catch (error) {
+        document.getElementById('submit-att').textContent = `Could not save: ${error.message}`;
+      }
+    });
+
+    document.getElementById('marks-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        await enqueue('marks', {
+          class_id: document.getElementById('m-class').value, exam_term: document.getElementById('m-term').value,
+          student_id: document.getElementById('m-student').value,
+          subject: document.getElementById('m-subject').value,
+          marks: Number(document.getElementById('m-marks').value),
+          full_marks: Number(document.getElementById('m-full').value)
+        });
+        setMessage('marks-msg', 'Saved to offline outbox — will sync automatically.', true);
+        event.currentTarget.reset();
+        document.getElementById('m-full').value = 100;
+      } catch (error) { setMessage('marks-msg', error.message, false); }
+    });
+
+    document.getElementById('lesson-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(event.currentTarget));
+      try {
+        await apiPost('/lessons', values);
+        setMessage('lesson-msg', 'Lesson published to student portals.', true);
+        event.currentTarget.reset();
+      } catch (error) { setMessage('lesson-msg', error.message, false); }
+    });
+
+    document.getElementById('assignment-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(event.currentTarget));
+      try {
+        await apiPost('/assignments', values);
+        setMessage('assignment-msg', 'Assignment published.', true);
+        event.currentTarget.reset();
+        await loadAssignments();
+      } catch (error) { setMessage('assignment-msg', error.message, false); }
+    });
+
+    document.getElementById('quiz-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(event.currentTarget));
+      const options = values.options.split(/\r?\n/).map((option) => option.trim()).filter(Boolean);
+      try {
+        await apiPost('/quizzes', {
+          title: values.title,
+          course: values.course,
+          questions: [{ prompt: values.prompt, options, answer: Number(values.answer) - 1 }]
+        });
+        setMessage('quiz-msg', 'Quiz published. Correct answers are hidden from student accounts.', true);
+        event.currentTarget.reset();
+        await loadAssignments();
+      } catch (error) { setMessage('quiz-msg', error.message, false); }
+    });
+
+    async function loadAssignments() {
+      assignments = await apiGet('/assignments');
+      document.getElementById('published-assignment-count').textContent = String(assignments.length);
+      const select = document.getElementById('submission-assignment');
+      select.replaceChildren(new Option('Choose assignment…', ''));
+      assignments.forEach((assignment) => select.add(new Option(`${assignment.course} · ${assignment.title}`, assignment.id)));
+    }
+
+    document.getElementById('load-submissions').addEventListener('click', async () => {
+      const assignmentId = document.getElementById('submission-assignment').value;
+      const list = document.getElementById('submission-list');
+      if (!assignmentId) { list.textContent = 'Choose an assignment first.'; return; }
+      try {
+        const submissions = await apiGet(`/submissions?assignment_id=${encodeURIComponent(assignmentId)}`);
+        list.replaceChildren();
+        if (!submissions.length) { list.textContent = 'No submissions yet.'; return; }
+        submissions.forEach((submission) => {
+          const item = document.createElement('article');
+          item.className = 'card';
+          item.style.marginTop = '10px';
+          const student = students.find((record) => record.id === submission.student_id);
+          const heading = document.createElement('h4');
+          heading.textContent = `${student ? student.name : 'Student'} · submitted ${new Date(submission.submitted_at).toLocaleString()}`;
+          const response = document.createElement('p');
+          response.textContent = submission.content;
+          item.append(heading, response);
+          if (submission.resource_url) {
+            const link = document.createElement('a');
+            link.textContent = 'Open submitted work ↗';
+            link.href = submission.resource_url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            item.appendChild(link);
+          }
+          if (submission.grade !== undefined) {
+            const grade = document.createElement('p');
+            grade.textContent = `Graded ${submission.grade}/100${submission.feedback ? ` · ${submission.feedback}` : ''}`;
+            item.appendChild(grade);
+          } else {
+            const form = document.createElement('form');
+            form.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';
+            const grade = document.createElement('input');
+            grade.type = 'number';
+            grade.name = 'grade';
+            grade.min = '0';
+            grade.max = '100';
+            grade.placeholder = 'Grade / 100';
+            grade.required = true;
+            const feedback = document.createElement('input');
+            feedback.name = 'feedback';
+            feedback.maxLength = 1000;
+            feedback.placeholder = 'Feedback';
+            const submit = document.createElement('button');
+            submit.type = 'submit';
+            submit.className = 'btn';
+            submit.textContent = 'Grade once';
+            form.append(grade, feedback, submit);
+            form.addEventListener('submit', async (event) => {
+              event.preventDefault();
+              try {
+                await apiPost('/submissions/grade', { id: submission.id, grade: Number(grade.value), feedback: feedback.value });
+                await document.getElementById('load-submissions').click();
+              } catch (error) { item.appendChild(document.createTextNode(error.message)); }
+            });
+            item.appendChild(form);
+          }
+          list.appendChild(item);
+        });
+      } catch (error) { list.textContent = error.message; }
+    });
+
+    document.getElementById('leave-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        await apiPost('/leave', Object.fromEntries(new FormData(event.currentTarget)));
+        setMessage('leave-msg', 'Leave request submitted.', true);
+        event.currentTarget.reset();
+        await loadLeave();
+      } catch (error) { setMessage('leave-msg', error.message, false); }
+    });
+
+    async function loadLeave() {
+      const [payroll, leave] = await Promise.all([apiGet('/payroll'), apiGet('/leave')]);
+      const payrollList = document.getElementById('payroll-list');
+      payrollList.replaceChildren();
+      if (!payroll.length) payrollList.textContent = 'No payroll records are available.';
+      payroll.forEach((record) => {
+        const row = document.createElement('p');
+        row.textContent = `${record.period} · NPR ${record.amount_npr.toLocaleString()} · ${record.method}`;
+        payrollList.appendChild(row);
+      });
+      const leaveList = document.getElementById('leave-list');
+      leaveList.replaceChildren();
+      if (!leave.length) leaveList.textContent = 'No leave requests.';
+      leave.forEach((request) => {
+        const row = document.createElement('p');
+        row.textContent = `${request.from} to ${request.to} · ${request.status} · ${request.reason}`;
+        leaveList.appendChild(row);
+      });
+    }
+
+    const routes = ['today', 'attendance', 'marks', 'learning', 'salary', 'profile'];
+    function nav() {
+      const value = location.hash.replace('#/', '') || 'today';
+      const view = routes.includes(value) ? value : 'today';
+      document.querySelectorAll('.view').forEach((section) => section.classList.remove('active'));
+      document.getElementById('v-' + view).classList.add('active');
+      document.querySelectorAll('#tabs a').forEach((link) => link.classList.toggle('active', link.dataset.workspaceLink === view));
+      document.getElementById('workspace').classList.remove('menu-open');
+      document.querySelector('[data-toggle-menu]').setAttribute('aria-expanded', 'false');
+      if (view === 'attendance' || view === 'marks') void loadStudents();
+      if (view === 'learning') { void loadAssignments(); void loadStudents(); }
+      if (view === 'salary') void loadLeave();
+    }
+    addEventListener('hashchange', nav);
+    document.querySelector('[data-toggle-menu]').addEventListener('click', () => {
+      const workspace = document.getElementById('workspace');
+      const isOpen = workspace.classList.toggle('menu-open');
+      document.querySelector('[data-toggle-menu]').setAttribute('aria-expanded', String(isOpen));
+    });
+    document.querySelector('[data-close-menu]').addEventListener('click', () => {
+      document.getElementById('workspace').classList.remove('menu-open');
+      document.querySelector('[data-toggle-menu]').setAttribute('aria-expanded', 'false');
+    });
+    document.querySelectorAll('#tabs a').forEach((link) => link.addEventListener('click', () => {
+      document.getElementById('workspace').classList.remove('menu-open');
+      document.querySelector('[data-toggle-menu]').setAttribute('aria-expanded', 'false');
+    }));
+    addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        document.getElementById('workspace').classList.remove('menu-open');
+        document.querySelector('[data-toggle-menu]').setAttribute('aria-expanded', 'false');
+      }
+    });
+    async function start() {
+      const profile = await apiGet('/me');
+      if (!['teacher', 'admin'].includes(profile.user.role)) {
+        document.getElementById('workspace').classList.add('access-denied');
+        document.getElementById('workspace-sidebar').classList.add('hidden');
+        document.getElementById('staff-main').classList.add('hidden');
+        const error = document.getElementById('access-error');
+        error.textContent = `The staff workspace is for teachers and administrators. Signed in as ${profile.user.role}.`;
+        error.classList.remove('hidden');
+        return;
+      }
+      document.getElementById('staff-name').textContent = `${profile.user.name} · ${profile.user.role}`;
+      document.getElementById('teacher-greeting').textContent = profile.user.name;
+      document.getElementById('teacher-role-summary').textContent = profile.user.role;
+      document.getElementById('staff-profile-name').textContent = profile.user.name;
+      document.getElementById('staff-profile-detail').textContent = 'Your SmartSchool teaching account';
+      document.getElementById('staff-profile-role').textContent = profile.user.role;
+      document.getElementById('staff-profile-username').textContent = profile.user.username;
+      await Promise.all([loadRoutines(), loadAssignments()]);
+      nav();
+    }
+    start().catch((error) => {
+      const access = document.getElementById('access-error');
+      access.textContent = error.message;
+      access.classList.remove('hidden');
+      document.getElementById('workspace').classList.add('access-denied');
+      document.getElementById('workspace-sidebar').classList.add('hidden');
+      document.getElementById('staff-main').classList.add('hidden');
+    });
+  </script>
+</body>
+
+</html>

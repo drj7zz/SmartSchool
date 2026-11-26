@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#12342b">
+  <meta name="description" content="Contact SmartSchool's admissions team about applying for Grades 9–12.">
+  <title>Admissions — SmartSchool</title>
+  <link rel="stylesheet" href="/_shared/design.css">
+  <link rel="stylesheet" href="/site.css">
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="wrap nav-row">
+      <a class="brand" href="/" aria-label="SmartSchool home"><img class="brand-mark" src="/_shared/smartschool-mark.svg" alt=""> SmartSchool</a>
+      <button class="mobile-nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="/about.html" data-page="about.html">Our school</a>
+        <a href="/learning.html" data-page="learning.html">Learning</a>
+        <a href="/notices.html" data-page="notices.html">Notices</a>
+        <a href="/admissions.html" data-page="admissions.html">Admissions</a>
+        <a class="nav-cta" href="/#portals">Sign in <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="wrap">
+        <span class="eyebrow">Admissions · Grades 9–12</span>
+        <h1>Start a conversation <em>with our school.</em></h1>
+        <p class="section-intro">Tell us a little about the student and how we can reach your family. The school office will review your enquiry and follow up with next steps.</p>
+      </div>
+    </section>
+
+    <section class="page-body">
+      <div class="wrap admissions">
+        <div class="section-head">
+          <h2>Send an enquiry</h2>
+          <p class="section-intro">Submitting an enquiry does not guarantee admission. The details are visible only to authorized office staff and are used to respond to your request.</p>
+        </div>
+        <form class="admission-form" id="admission-form">
+          <label>Student name<input name="student_name" minlength="2" maxlength="100" autocomplete="name" required></label>
+          <label>Applying for grade<select name="grade" required><option value="">Choose grade</option><option value="9">Grade 9</option><option value="10">Grade 10</option><option value="11">Grade 11</option><option value="12">Grade 12</option></select></label>
+          <label>Parent / guardian<input name="guardian_name" minlength="2" maxlength="100" required></label>
+          <label>Guardian phone<input name="guardian_phone" type="tel" minlength="7" maxlength="24" autocomplete="tel" required></label>
+          <label>Email (optional)<input name="email" type="email" maxlength="254" autocomplete="email"></label>
+          <label>Date of birth (optional)<input name="date_of_birth" type="date"></label>
+          <label class="wide">Home address (optional)<input name="address" maxlength="300" autocomplete="street-address"></label>
+          <label class="wide consent-label"><input name="contact_consent" type="checkbox" required> <span>I agree that the school office may contact us about this enquiry. The details are visible only to authorized office staff.</span></label>
+          <button class="button wide" type="submit">Send admission enquiry <span aria-hidden="true">→</span></button>
+          <p id="admission-message" class="wide" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-main">
+        <div><a class="brand" href="/" style="color:white"><img class="brand-mark" src="/_shared/smartschool-mark.svg" alt=""> SmartSchool</a><p>A learning community for Grades 9–12. Helping students grow through thoughtful teaching, shared responsibility, and a strong connection between school and home.</p></div>
+        <nav class="footer-links" aria-label="Footer navigation">
+          <a href="/about.html">About</a><a href="/learning.html">Learning</a><a href="/notices.html">Notices</a><a href="/admissions.html">Admissions</a><a href="/#portals">Student &amp; staff sign in</a>
+        </nav>
+      </div>
+      <div class="footer-bottom"><span>© <span id="year"></span> SmartSchool</span><span>Respect · Responsibility · Curiosity</span></div>
+    </div>
+  </footer>
+  <script src="/site.js" defer></script>
+</body>
+
+</html>

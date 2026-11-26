@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#12342b">
+  <title>SmartSchool — Student & Family Portal</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/_shared/design.css">
+  <style>
+    .workspace-page > .card,
+    .workspace-page > .two-col { margin-top: 14px; }
+    .card h2, .card h3 { margin: 0 0 12px; }
+    .two-col { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .quick-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 14px; }
+    .quick-links a { display: block; padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink); font-weight: 700; text-decoration: none; }
+    .data-list { display: grid; gap: 8px; }
+    .data-row { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .data-row:last-child { border-bottom: 0; }
+    .data-row small { display: block; color: var(--muted); margin-top: 4px; }
+    .assignment-form, .quiz-form { display: grid; gap: 10px; margin-top: 14px; }
+    textarea { width: 100%; min-height: 82px; resize: vertical; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+    .quiz-question { margin: 0; padding: 12px 0; border: 0; border-bottom: 1px solid var(--border); }
+    .quiz-question legend { font-weight: 700; margin-bottom: 8px; }
+    .quiz-option { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
+    .quiz-option input { width: auto; }
+    .notice { margin-top: 8px; }
+    .id-card { max-width: 360px; margin: 0 auto; border: 2px solid var(--brand); text-align: center; }
+    .id-card h2 { color: var(--brand); }
+    .id-code { font-family: var(--mono); font-size: 1.15rem; }
+    @media(max-width:620px) { .two-col { grid-template-columns: 1fr; } }
+    @media print {
+      body.print-id * { visibility: hidden !important; }
+      body.print-id #print-card, body.print-id #print-card * { visibility: visible !important; }
+      body.print-id #print-card { display: block !important; position: absolute; left: 0; top: 0; width: 100%; }
+      body.print-transcript * { visibility: hidden !important; }
+      body.print-transcript #page-results,
+      body.print-transcript #page-results *,
+      body.print-transcript #results-section,
+      body.print-transcript #results-section * { visibility: visible !important; }
+      body.print-transcript #page-results { display: block !important; }
+      body.print-transcript #results-section { display: block !important; position: absolute; left: 0; top: 0; width: 100%; }
+    }
+  </style>
+</head>
+
+<body class="workspace-body">
+  <div class="workspace-shell" id="workspace" data-default-page="overview">
+    <button class="workspace-scrim" type="button" aria-label="Close navigation" data-close-menu></button>
+    <aside class="workspace-sidebar" id="workspace-sidebar" aria-label="Student portal navigation">
+      <a class="workspace-brand" href="#/overview">
+        <img class="workspace-brand-mark" src="/_shared/smartschool-mark.svg" alt="">
+        <span>SmartSchool</span>
+      </a>
+      <p class="workspace-caption">Student &amp; family</p>
+      <nav class="workspace-nav" aria-label="Student pages">
+        <a href="#/overview" data-workspace-link="overview"><svg class="workspace-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Overview</span></a>
+        <a href="#/results" data-workspace-link="results"><svg class="workspace-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 7h8M8 11h8"/></svg><span>Results</span></a>
+        <a href="#/attendance" data-workspace-link="attendance"><svg class="workspace-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Attendance</span></a>
+        <a href="#/routine" data-workspace-link="routine"><svg class="workspace-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h3M8 17h6"/></svg><span>Class routine</span></a>
+        <a href="#/learning" data-workspace-link="learning"><svg class="workspace-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 7h8M8 11h5"/></svg><span>Learning &amp; work</span></a>
+        <a href="#/quizzes" data-workspace-link="quizzes"><svg class="workspace-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3.5h6M8 11h8M8 15h5"/><path d="m8 7 1 1 2-2"/></svg><span>Quizzes</span></a>
+        <a href="#/notices" data-workspace-link="notices"><svg class="workspace-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Notices &amp; alerts</span></a>
+        <a href="#/transport" data-workspace-link="transport"><svg class="workspace-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14l1-8H4l1 8Z"/><path d="M4 9 6 4h12l2 5M7 17v3M17 17v3M7 13h.01M17 13h.01M7 9h10"/></svg><span>School bus</span></a>
+        <a href="#/profile" data-workspace-link="profile"><svg class="workspace-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg><span>My profile</span></a>
+      </nav>
+      <div class="workspace-sidebar-footer">Respect · Responsibility · Curiosity</div>
+    </aside>
+    <div class="workspace-main">
+      <header class="workspace-topbar">
+        <button class="workspace-menu-button" type="button" aria-label="Open navigation" aria-expanded="false" data-toggle-menu><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <div>
+          <small>Student &amp; family portal</small>
+          <strong id="profile-name">Your school portal</strong>
+          <p id="profile-detail" style="margin-top:3px;color:var(--muted);font-size:.82rem">Secure access to linked student information</p>
+        </div>
+        <div class="workspace-controls" id="workspace-controls"></div>
+      </header>
+      <main class="workspace-content">
+        <section class="workspace-page active" id="page-overview" data-workspace-page="overview">
+          <div class="dashboard-welcome">
+            <span class="eyebrow">YOUR LEARNING, AT A GLANCE</span>
+            <h1>Welcome back, <span id="dashboard-name">learner</span>.</h1>
+            <p>Your school journey in one place. Check progress, stay on top of assignments, and keep in touch with your school community.</p>
+          </div>
+          <p id="portal-message" class="badge warn" role="status">Sign in to load your school records…</p>
+          <div class="dashboard-stats">
+            <article class="dashboard-stat">
+              <span class="dashboard-stat-label">Fee Balance</span>
+              <strong class="dashboard-stat-value" id="fee-amount">—</strong>
+              <span id="fee-badge" class="badge">Loading</span>
+              <small class="dashboard-stat-note" id="scholarship-total"></small>
+            </article>
+            <article class="dashboard-stat">
+              <span class="dashboard-stat-label">Attendance rate</span>
+              <strong class="dashboard-stat-value" id="attendance-rate">—</strong>
+              <small class="dashboard-stat-note" id="attendance-count-note">No records yet</small>
+            </article>
+            <article class="dashboard-stat">
+              <span class="dashboard-stat-label">To do</span>
+              <strong class="dashboard-stat-value" id="open-assignments">—</strong>
+              <small class="dashboard-stat-note">Assignments awaiting your work</small>
+            </article>
+            <article class="dashboard-stat">
+              <span class="dashboard-stat-label">Current average</span>
+              <strong class="dashboard-stat-value" id="average-score">—</strong>
+              <small class="dashboard-stat-note">From published marks</small>
+            </article>
+          </div>
+          <div class="dashboard-section-heading">
+            <h2>Quick access</h2>
+            <p>Your most-used school tools</p>
+          </div>
+          <div class="workspace-quick-links" aria-label="Go to a portal page">
+            <a href="#/results"><span>View results</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="#/attendance"><span>Check attendance</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="#/learning"><span>Open learning work</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </div>
+          <div class="dashboard-section-heading">
+            <h2>School day</h2>
+            <p>Recent and upcoming activity</p>
+          </div>
+          <div class="two-col">
+            <section class="card">
+              <h2>Latest check-in</h2>
+              <p id="punch-time" style="font-size:1.25rem;font-weight:700">—</p>
+              <p id="punch-gate" style="color:var(--muted)"></p>
+            </section>
+            <section class="card">
+              <h2>Next assignment deadline</h2>
+              <p id="next-deadline">Loading your upcoming work…</p>
+            </section>
+          </div>
+        </section>
+
+        <section class="workspace-page" id="page-results" data-workspace-page="results">
+          <h1>My results</h1>
+          <p class="workspace-page-intro">Published marks and your academic summary.</p>
+          <section class="card" id="results-section">
+            <h2>Academic summary</h2>
+            <p id="marks-summary" style="color:var(--muted)">No marks published.</p>
+            <button id="print-transcript" class="btn" type="button">Print transcript</button>
+            <div id="marks-list" class="data-list"></div>
+          </section>
+        </section>
+
+        <section class="workspace-page" id="page-attendance" data-workspace-page="attendance">
+          <h1>Attendance</h1>
+          <p class="workspace-page-intro">Recent daily and subject attendance records.</p>
+          <section class="card">
+            <h2>Attendance history</h2>
+            <div id="attendance-list" class="data-list"><p style="color:var(--muted)">No attendance records yet.</p></div>
+          </section>
+        </section>
+
+        <section class="workspace-page" id="page-routine" data-workspace-page="routine">
+          <h1>Class routine</h1>
+          <p class="workspace-page-intro">Your published weekly timetable.</p>
+          <section class="card">
+            <h2>My class routine</h2>
+            <div id="routine-list" class="data-list"></div>
+          </section>
+        </section>
+
+        <section class="workspace-page" id="page-learning" data-workspace-page="learning">
+          <h1>Learning &amp; work</h1>
+          <p class="workspace-page-intro">Study materials, assignments, and submission status.</p>
+          <section class="card">
+            <h2>Lesson materials</h2>
+            <div id="lesson-list" class="data-list"></div>
+          </section>
+          <section class="card">
+            <h2>Assignments</h2>
+            <div id="assignment-list" class="data-list"></div>
+          </section>
+        </section>
+
+        <section class="workspace-page" id="page-quizzes" data-workspace-page="quizzes">
+          <h1>Online quizzes</h1>
+          <p class="workspace-page-intro">Take available quizzes and review completed attempts.</p>
+          <section class="card">
+            <h2>My quizzes</h2>
+            <div id="quiz-list" class="data-list"></div>
+          </section>
+        </section>
+
+        <section class="workspace-page" id="page-notices" data-workspace-page="notices">
+          <h1>Notices &amp; alerts</h1>
+          <p class="workspace-page-intro">School announcements and attendance alerts linked to your account.</p>
+          <section class="card">
+            <h2>School notices</h2>
+            <div id="notice-body" class="data-list"><p style="color:var(--muted)">Loading…</p></div>
+          </section>
+          <section class="card">
+            <h2>Attendance alerts</h2>
+            <div id="alert-list" class="data-list"></div>
+          </section>
+        </section>
+
+        <section class="workspace-page" id="page-transport" data-workspace-page="transport">
+          <h1>School bus</h1>
+          <p class="workspace-page-intro">Linked route and the latest operator location update.</p>
+          <section class="card">
+            <h2>My route</h2>
+            <div id="transport-list"><p style="color:var(--muted)">No bus route is currently linked to this account.</p></div>
+          </section>
+        </section>
+        <section class="workspace-page" id="page-profile" data-workspace-page="profile">
+          <h1>My profile</h1>
+          <p class="workspace-page-intro">Your account identity and linked student information.</p>
+          <div class="workspace-profile-header">
+            <img class="workspace-avatar" id="profile-avatar" src="/_shared/default-avatar.svg" alt="Default profile avatar">
+            <div>
+              <h2 id="profile-card-name">Student profile</h2>
+              <p id="profile-card-detail">Secure school account</p>
+            </div>
+          </div>
+          <div class="workspace-profile-grid">
+            <div class="workspace-profile-field"><small>Account role</small><strong id="profile-role">—</strong></div>
+            <div class="workspace-profile-field"><small>Username</small><strong id="profile-username">—</strong></div>
+            <div class="workspace-profile-field"><small>Linked student</small><strong id="profile-student-name">—</strong></div>
+            <div class="workspace-profile-field"><small>Grade</small><strong id="profile-grade">—</strong></div>
+            <div class="workspace-profile-field"><small>Roll number</small><strong id="profile-roll">—</strong></div>
+            <div class="workspace-profile-field"><small>Student code</small><strong id="profile-student-code">—</strong></div>
+          </div>
+          <button id="print-student-id" class="btn id-print-button" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7zM17 11h.01"/></svg>
+            <span>Print student ID</span>
+          </button>
+        </section>
+        <div class="card id-card hidden" id="print-card">
+          <p>SMARTSCHOOL · STUDENT IDENTIFICATION</p>
+          <h2 id="id-name"></h2>
+          <p id="id-grade"></p>
+          <p id="id-code" class="id-code"></p>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script type="module">
+    import { apiGet, apiPost } from '/_shared/engine.js';
+    import { mountSyncPill } from '/_shared/ui.js';
+    mountSyncPill();
+
+    const workspace = document.getElementById('workspace');
+    const pageLinks = [...document.querySelectorAll('[data-workspace-link]')];
+    const pages = [...document.querySelectorAll('[data-workspace-page]')];
+    const menuToggle = document.querySelector('[data-toggle-menu]');
+    const closeMenu = () => {
+      workspace.classList.remove('menu-open');
+      menuToggle.setAttribute('aria-expanded', 'false');
+    };
+    function navigate() {
+      const requested = location.hash.replace(/^#\/?/, '');
+      const activePage = pages.find((page) => page.dataset.workspacePage === requested)
+        || pages.find((page) => page.dataset.workspacePage === workspace.dataset.defaultPage);
+      pages.forEach((page) => page.classList.toggle('active', page === activePage));
+      pageLinks.forEach((link) => link.classList.toggle('active', link.dataset.workspaceLink === activePage.dataset.workspacePage));
+      closeMenu();
+    }
+    menuToggle.addEventListener('click', () => {
+      const isOpen = workspace.classList.toggle('menu-open');
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+    });
+    document.querySelector('[data-close-menu]').addEventListener('click', closeMenu);
+    pageLinks.forEach((link) => link.addEventListener('click', closeMenu));
+    window.addEventListener('hashchange', navigate);
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeMenu();
+    });
+    navigate();
+
+    const text = (tag, value, className) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      element.textContent = value == null ? '' : String(value);
+      return element;
+    };
+
+    async function load() {
+      const [profile, notices] = await Promise.all([apiGet('/me'), apiGet('/notices')]);
+      const student = profile.students[0];
+      document.getElementById('portal-message').remove();
+      document.getElementById('profile-name').textContent = student ? student.name : profile.user.name;
+      document.getElementById('dashboard-name').textContent = profile.user.name;
+      document.getElementById('profile-detail').textContent = student
+        ? `${profile.user.role === 'parent' ? 'Family view' : 'Student account'} · Grade ${student.grade} · Roll ${student.roll}`
+        : 'No student is linked to this account. Contact the school administrator.';
+      const printButton = document.getElementById('print-student-id');
+      printButton.classList.toggle('hidden', !student);
+      document.getElementById('profile-card-name').textContent = profile.user.name;
+      document.getElementById('profile-card-detail').textContent = `${profile.user.role === 'parent' ? 'Family account' : 'Student account'} · Secure SmartSchool access`;
+      document.getElementById('profile-role').textContent = profile.user.role;
+      document.getElementById('profile-username').textContent = profile.user.username;
+      document.getElementById('profile-student-name').textContent = student ? student.name : 'No linked student';
+      document.getElementById('profile-grade').textContent = student ? `Grade ${student.grade}` : '—';
+      document.getElementById('profile-roll').textContent = student ? String(student.roll) : '—';
+      document.getElementById('profile-student-code').textContent = student ? student.user_code : '—';
+
+      if (!student) {
+        document.getElementById('fee-amount').textContent = 'No linked student';
+        document.getElementById('punch-time').textContent = 'No linked student';
+        document.getElementById('attendance-rate').textContent = '—';
+        document.getElementById('attendance-count-note').textContent = 'No linked student';
+        document.getElementById('open-assignments').textContent = '—';
+        document.getElementById('average-score').textContent = '—';
+        document.getElementById('next-deadline').textContent = 'No linked student account.';
+        return;
+      }
+
+      document.getElementById('fee-amount').textContent = `NPR ${student.balance.due.toLocaleString()}`;
+      const feeBadge = document.getElementById('fee-badge');
+      feeBadge.textContent = student.balance.cleared ? 'Cleared' : 'Due';
+      feeBadge.className = `badge ${student.balance.cleared ? 'ok' : 'bad'}`;
+      document.getElementById('scholarship-total').textContent = `Scholarships applied: NPR ${student.balance.scholarship.toLocaleString()}`;
+      const punch = profile.punches.slice().sort((a, b) => b.punched_at.localeCompare(a.punched_at))[0];
+      document.getElementById('punch-time').textContent = punch
+        ? new Date(punch.punched_at).toLocaleString()
+        : 'No check-in yet';
+      document.getElementById('punch-gate').textContent = punch ? punch.gate : '';
+      const attendanceCount = profile.attendance.length;
+      const presentCount = profile.attendance.filter((record) => record.status === 'present').length;
+      document.getElementById('attendance-rate').textContent = attendanceCount
+        ? `${Math.round(presentCount / attendanceCount * 100)}%`
+        : '—';
+      document.getElementById('attendance-count-note').textContent = attendanceCount
+        ? `${presentCount} present of ${attendanceCount} recorded days`
+        : 'No attendance records yet';
+      const submittedAssignments = new Set(profile.submissions.map((submission) => submission.assignment_id));
+      const openAssignments = profile.assignments.filter((assignment) => !submittedAssignments.has(assignment.id));
+      document.getElementById('open-assignments').textContent = String(openAssignments.length);
+      document.getElementById('average-score').textContent = profile.academic_summary.average_percent === null
+        ? '—'
+        : `${profile.academic_summary.average_percent}%`;
+      const today = new Date().toISOString().slice(0, 10);
+      const nextAssignment = openAssignments.filter((assignment) => assignment.due_at && assignment.due_at >= today)
+        .sort((a, b) => a.due_at.localeCompare(b.due_at))[0];
+      const deadline = document.getElementById('next-deadline');
+      deadline.replaceChildren();
+      if (nextAssignment) {
+        deadline.append(text('strong', nextAssignment.title), text('small', `Due ${nextAssignment.due_at}`));
+      } else {
+        deadline.textContent = openAssignments.length ? 'No due date has been set for your outstanding work.' : 'You are all caught up.';
+      }
+
+      printButton.addEventListener('click', async () => {
+        const card = await apiGet(`/students/${encodeURIComponent(student.id)}/id-card`);
+        document.getElementById('id-name').textContent = card.name;
+        document.getElementById('id-grade').textContent = `Grade ${card.grade} · Roll ${card.roll}`;
+        document.getElementById('id-code').textContent = card.user_code;
+        const printCard = document.getElementById('print-card');
+        printCard.classList.remove('hidden');
+        document.body.classList.add('print-id');
+        window.print();
+        document.body.classList.remove('print-id');
+        printCard.classList.add('hidden');
+      });
+      document.getElementById('print-transcript').addEventListener('click', () => {
+        document.body.classList.add('print-transcript');
+        window.print();
+        document.body.classList.remove('print-transcript');
+      });
+
+      const marksList = document.getElementById('marks-list');
+      marksList.replaceChildren();
+      document.getElementById('marks-summary').textContent = profile.academic_summary.mark_count
+        ? `Average: ${profile.academic_summary.average_percent}% · Indicative GPA: ${profile.academic_summary.gpa_4}/4.0 (${profile.academic_summary.gpa_method}) · ${profile.academic_summary.mark_count} published marks.`
+        : 'No marks published.';
+      profile.marks.forEach((mark) => {
+        const row = text('div', `${mark.subject}: ${mark.marks} / ${mark.full_marks}`, 'data-row');
+        row.appendChild(text('small', `${mark.exam_term} · ${mark.class_id}`));
+        marksList.appendChild(row);
+      });
+
+      const attendance = document.getElementById('attendance-list');
+      attendance.replaceChildren();
+      const attendanceRows = profile.attendance.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20);
+      if (!attendanceRows.length) attendance.appendChild(text('p', 'No attendance records yet.', 'muted'));
+      attendanceRows.forEach((record) => attendance.appendChild(text('div', `${record.date} · ${record.status}`, 'data-row')));
+
+      const routineList = document.getElementById('routine-list');
+      routineList.replaceChildren();
+      const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      profile.routines.slice().sort((a, b) => a.weekday - b.weekday || a.starts_at.localeCompare(b.starts_at)).forEach((routine) => {
+        routineList.appendChild(text('div', `${dayNames[routine.weekday]} · ${routine.starts_at}–${routine.ends_at} · ${routine.course} · ${routine.title}`, 'data-row'));
+      });
+      if (!profile.routines.length) routineList.appendChild(text('p', 'No class routine has been published for this grade.', 'muted'));
+
+      const lessons = document.getElementById('lesson-list');
+      lessons.replaceChildren();
+      profile.lessons.forEach((lesson) => {
+        const row = text('article', '', 'data-row');
+        row.append(text('strong', `${lesson.course} · ${lesson.title}`), text('p', lesson.content));
+        if (lesson.resource_url) {
+          const link = text('a', 'Open study material ↗');
+          link.href = lesson.resource_url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          row.appendChild(link);
+        }
+        lessons.appendChild(row);
+      });
+      if (!profile.lessons.length) lessons.appendChild(text('p', 'No lesson materials have been published.', 'muted'));
+
+      const assignmentList = document.getElementById('assignment-list');
+      assignmentList.replaceChildren();
+      profile.assignments.forEach((assignment) => {
+        const card = text('article', '', 'card');
+        card.append(text('h3', `${assignment.course} · ${assignment.title}`), text('p', assignment.description));
+        if (assignment.due_at) card.appendChild(text('small', `Due ${assignment.due_at}`));
+        const prior = profile.submissions.find((submission) => submission.assignment_id === assignment.id);
+        if (prior) {
+          card.appendChild(text('p', prior.grade === undefined ? 'Submission received · awaiting review' : `Graded: ${prior.grade}/100${prior.feedback ? ` · ${prior.feedback}` : ''}`, 'badge ok'));
+        } else {
+          const form = document.createElement('form');
+          form.className = 'assignment-form';
+          const content = document.createElement('textarea');
+          content.name = 'content';
+          content.maxLength = 5000;
+          content.placeholder = 'Write your response';
+          const url = document.createElement('input');
+          url.name = 'resource_url';
+          url.type = 'url';
+          url.placeholder = 'Optional link to your work';
+          const submit = text('button', 'Submit assignment');
+          submit.type = 'submit';
+          submit.className = 'btn';
+          const message = text('p', '');
+          form.append(content, url, submit, message);
+          form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            submit.disabled = true;
+            try {
+              await apiPost('/submissions', { assignment_id: assignment.id, content: content.value, resource_url: url.value });
+              message.textContent = 'Submission received.';
+              message.className = 'badge ok';
+              content.disabled = true;
+              url.disabled = true;
+            } catch (error) {
+              message.textContent = error.message;
+              message.className = 'badge bad';
+              submit.disabled = false;
+            }
+          });
+          card.appendChild(form);
+        }
+        assignmentList.appendChild(card);
+      });
+      if (!profile.assignments.length) assignmentList.appendChild(text('p', 'No assignments have been published.', 'muted'));
+
+      const quizzes = document.getElementById('quiz-list');
+      quizzes.replaceChildren();
+      profile.quizzes.forEach((quiz) => {
+        const card = text('article', '', 'card');
+        card.appendChild(text('h3', `${quiz.course} · ${quiz.title}`));
+        const attempt = profile.quiz_attempts.find((record) => record.quiz_id === quiz.id);
+        if (attempt) {
+          card.appendChild(text('p', `Submitted: ${attempt.score}/${attempt.total}`, 'badge ok'));
+        } else {
+          const form = document.createElement('form');
+          form.className = 'quiz-form';
+          quiz.questions.forEach((question, index) => {
+            const fieldset = document.createElement('fieldset');
+            fieldset.className = 'quiz-question';
+            fieldset.appendChild(text('legend', question.prompt));
+            question.options.forEach((option, optionIndex) => {
+              const label = text('label', '', 'quiz-option');
+              const input = document.createElement('input');
+              input.type = 'radio';
+              input.name = `answer-${index}`;
+              input.value = String(optionIndex);
+              input.required = true;
+              label.append(input, document.createTextNode(option));
+              fieldset.appendChild(label);
+            });
+            form.appendChild(fieldset);
+          });
+          const submit = text('button', 'Submit quiz');
+          submit.type = 'submit';
+          submit.className = 'btn';
+          const message = text('p', '');
+          form.append(submit, message);
+          form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            submit.disabled = true;
+            const answers = quiz.questions.map((_, index) => Number(new FormData(form).get(`answer-${index}`)));
+            try {
+              const result = await apiPost(`/quizzes/${encodeURIComponent(quiz.id)}/attempts`, { answers });
+              message.textContent = `Quiz submitted: ${result.score}/${result.total}`;
+              message.className = 'badge ok';
+              form.replaceChildren(text('p', message.textContent, 'badge ok'));
+            } catch (error) {
+              message.textContent = error.message;
+              message.className = 'badge bad';
+              submit.disabled = false;
+            }
+          });
+          card.appendChild(form);
+        }
+        quizzes.appendChild(card);
+      });
+      if (!profile.quizzes.length) quizzes.appendChild(text('p', 'No quizzes are available.', 'muted'));
+
+      const noticeList = document.getElementById('notice-body');
+      noticeList.replaceChildren();
+      notices.forEach((notice) => noticeList.appendChild(text('div', `${notice.title} · ${notice.date}`, 'data-row')));
+      if (!notices.length) noticeList.appendChild(text('p', 'No current notices.', 'muted'));
+      const alerts = document.getElementById('alert-list');
+      alerts.replaceChildren();
+      profile.alerts.forEach((alert) => alerts.appendChild(text('p', alert.message, 'badge warn notice')));
+      if (!profile.alerts.length) alerts.appendChild(text('p', 'No attendance alerts.', 'muted'));
+
+      const transport = document.getElementById('transport-list');
+      transport.replaceChildren();
+      if (!profile.transport.routes.length) {
+        transport.appendChild(text('p', 'No bus route is currently linked to this account.', 'muted'));
+      } else {
+        profile.transport.routes.forEach((route) => {
+          transport.appendChild(text('h3', `${route.name} · Bus ${route.bus}`));
+          const location = profile.transport.locations.filter((item) => item.route_id === route.id).sort((a, b) => b.recorded_at.localeCompare(a.recorded_at))[0];
+          transport.appendChild(text('p', location
+            ? `Last location update: ${location.latitude}, ${location.longitude} · ${new Date(location.recorded_at).toLocaleString()}`
+            : 'No location update has been recorded yet.'));
+          if (location) {
+            const mapLink = text('a', 'View location on map ↗');
+            mapLink.href = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(location.latitude)}&mlon=${encodeURIComponent(location.longitude)}#map=16/${encodeURIComponent(location.latitude)}/${encodeURIComponent(location.longitude)}`;
+            mapLink.target = '_blank';
+            mapLink.rel = 'noopener noreferrer';
+            transport.appendChild(mapLink);
+          }
+        });
+      }
+    }
+
+    load().catch((error) => {
+      const message = document.getElementById('portal-message');
+      message.textContent = error.message;
+      message.className = 'badge bad';
+    });
+  </script>
+</body>
+
+</html>
